@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Herramientas Financieras — Full v47</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#0f172a; --bg2:#111827; --glass: rgba(255,255,255,.08); --stroke: rgba(255,255,255,.12);
+      --text:#e5e7eb; --muted:#94a3b8; --brand:#7c3aed; --brand-2:#06b6d4;
+      --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b;
+      --radius:16px; --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 10% 0%, rgba(124,58,237,.35), transparent 60%),
+        radial-gradient(1200px 600px at 90% 10%, rgba(6,182,212,.25), transparent 60%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      color:var(--text);
+    }
+    .container{max-width: 1080px; margin: 0 auto; padding: 28px 16px 80px}
+    .grid{display:grid; gap:18px; grid-template-columns: repeat(12, 1fr);}
+    .card{ grid-column: span 12; background: var(--glass); border: 1px solid var(--stroke); backdrop-filter: blur(12px);
+      border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px }
+    @media (min-width: 880px){ .card.half{ grid-column: span 6 } }
+    label{font-size:13px;color:#cbd5e1;display:block;margin:6px 0}
+    input{ width:100%; padding:12px 14px; border-radius:12px; color:var(--text);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04)); border:1px solid var(--stroke) }
+    .btn{ display:inline-flex; align-items:center; gap:8px; cursor:pointer; padding:10px 14px; border-radius:10px;
+      border:1px solid var(--stroke); color:#fff; font-weight:700; background: linear-gradient(180deg, rgba(124,58,237,.9), rgba(6,182,212,.9)); box-shadow: 0 8px 22px rgba(124,58,237,.35) }
+    .btn.subtle{ background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.06)); color:#e2e8f0; border:1px solid var(--stroke) }
+    .btn.ghost{ background: rgba(255,255,255,.05); border:1px solid var(--stroke); color:#e2e8f0 }
+    .result{margin-top:10px;font-weight:700}
+    .note{font-size:12px;color:#94a3b8;margin-top:8px}
+    .segmented{ display:flex; background:rgba(255,255,255,.08); border:1px solid var(--stroke); border-radius:999px; padding:4px; gap:4px; width:100%; max-width:440px; }
+    .segmented button{ flex:1; padding:10px 12px; border-radius:999px; border:0; cursor:pointer; color:#e2e8f0; background:transparent; font-weight:700; }
+    .segmented button.active{ background:#fff; color:#111827 }
+    .box{padding:14px; border-radius:12px; border:1px dashed var(--stroke); background:rgba(255,255,255,.05)}
+    .row2col{ display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+    .row4{display:grid;grid-template-columns:1fr;gap:14px;align-items:end}
+    @media (min-width:600px){ .row4{grid-template-columns:repeat(2,1fr)} }
+    @media (min-width:900px){ .row4{grid-template-columns:repeat(4,1fr)} }
+    .controls{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; flex-wrap:wrap}
+    .checkline{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+    .muted{color:#94a3b8; font-size:12px; margin-top:6px}
+    .kbd{padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid var(--stroke)}
+    .badge{display:inline-block; padding:2px 8px; border-radius:999px; border:1px solid var(--stroke); background:rgba(255,255,255,.08); font-size:12px; margin-left:8px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="grid">
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div>
+            <h1 style="margin:0">Validadores y Calculadoras ✨</h1>
+            <p class="note">Tarjetas · CCC/IBAN · Regla de 3 · Permanencia</p>
+          </div>
+          <button class="btn" id="btnDemo" type="button">Probar ejemplo</button>
+        </div>
+      </section>
+
+      <!-- 1) Tarjetas -->
+      <section class="card half">
+        <h3>1) Validador de Tarjetas (Luhn) <span id="cardBadge" class="badge">0/16</span></h3>
+        <label>Número de tarjeta</label>
+        <input id="cardNumber" type="text" inputmode="numeric" pattern="[0-9]*" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="1234 5678 9012 3456">
+        <div class="muted" id="cardPretty"></div>
+        <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap">
+          <button class="btn" id="btnTarjeta" type="button">Validar</button>
+          <button class="btn subtle" id="btnTarjetaClear" type="button">Limpiar</button>
+          <button class="btn ghost" id="btnCopyCard" type="button" disabled>Copiar tarjeta</button>
+        </div>
+        <div id="resultadoTarjeta" class="result"></div>
+        <div class="note">El campo guarda solo dígitos (máx. 16). Abajo se muestra en bloques de 4. “Copiar tarjeta” copia <strong>sin espacios</strong>.</div>
+      </section>
+
+      <!-- 2) CCC / IBAN -->
+      <section class="card half">
+        <h3>2) CCC España o IBAN ES → IBAN <span id="cccBadge" class="badge">0</span></h3>
+        <label>Introduce <strong>CCC (20 dígitos)</strong> o <strong>IBAN ES (24)</strong>. Puedes pegar con espacios; se limpian automáticamente.</label>
+        <input id="ccc" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ej.: 0081 0052 00 0004400044 o ES72…">
+        <div class="muted" id="cccInfo">Estado</div>
+        <div class="muted" id="cccPretty" style="margin-top:6px"></div>
+        <div class="muted" id="ibanPreview" style="margin-top:4px"></div>
+        <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap">
+          <button class="btn" id="btnCCC" type="button">Validar y obtener IBAN</button>
+          <button class="btn subtle" id="btnCCCClear" type="button">Limpiar</button>
+          <button class="btn ghost" id="btnCopyCCC" type="button" disabled>Copiar CCC</button>
+          <button class="btn ghost" id="btnCopyIban" type="button" disabled>Copiar IBAN</button>
+        </div>
+        <div id="resultadoCuenta" class="result"></div>
+        <div class="note">“Copiar CCC” copia los <strong>20 dígitos sin espacios</strong>. “Copiar IBAN” copia el IBAN <strong>sin espacios</strong>.</div>
+      </section>
+
+      <!-- 3) Regla de 3 -->
+      <section class="card half">
+        <h3>3) Calculadora de Regla de 3</h3>
+        <div style="display:flex; justify-content:center; margin-bottom:10px">
+          <div class="segmented">
+            <button id="btnDirecta" class="active" type="button">Directa</button>
+            <button id="btnInversa" type="button">Inversa</button>
+          </div>
+        </div>
+        <div class="row2col">
+          <div><label>Valor A</label><input id="a" type="text" placeholder="A (coma o punto)"></div>
+          <div><label>Valor B</label><input id="b" type="text" placeholder="B"></div>
+          <div><label>Valor C</label><input id="c" type="text" placeholder="C"></div>
+          <div><label>X</label><input id="x" type="text" placeholder="?" disabled style="background:rgba(99,102,241,.08); border-style:dashed"></div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:14px; flex-wrap:wrap">
+          <button class="btn" id="btnRegla" type="button">Calcular</button>
+          <button class="btn subtle" id="btnReglaClear" type="button">Limpiar</button>
+        </div>
+        <div id="resultadoRegla" class="result"></div>
+        <div class="muted" id="reglaStatus"></div>
+      </section>
+
+      <!-- 4) Permanencia -->
+      <section class="card half">
+        <h3>4) Penalización por Permanencia</h3>
+        <div class="row4">
+          <div><label>Cuota mensual (€)</label><input id="cuota" type="text" placeholder="Ej. 20,5 o 20.5"></div>
+          <div><label>Inicio de contrato</label><input id="fechaInicio" type="date"></div>
+          <div><label>Meses de permanencia</label><input id="mesesPermanencia" type="text" placeholder="Ej. 24"></div>
+          <div><label>Fecha de baja</label><input id="fechaBaja" type="date"></div>
+        </div>
+        <div class="controls">
+          <div class="checkline">
+            <label><input id="proporcional" type="checkbox" checked> Prorratear mes en curso por días</label>
+            <label><input id="autoRenovar" type="checkbox" checked> Auto-renovar 12 meses al vencer</label>
+          </div>
+          <div style="display:flex; gap:10px">
+            <button class="btn" id="btnPermanencia" type="button">Calcular penalización</button>
+            <button class="btn subtle" id="btnPermanenciaClear" type="button">Limpiar</button>
+          </div>
+        </div>
+        <div id="resultadoPermanencia" class="result"></div>
+        <div id="detallePermanencia" class="muted"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // === Utilidad: fecha hoy -> yyyy-mm-dd ===
+    function todayStr(){
+      const t = new Date();
+      const yyyy = t.getFullYear();
+      const mm = String(t.getMonth()+1).padStart(2,'0');
+      const dd = String(t.getDate()).padStart(2,'0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+    // Al cargar, si fechaBaja está vacía, poner hoy
+    function setTodayIfEmpty(){ const baja = document.getElementById('fechaBaja'); if(baja && !baja.value){ baja.value = todayStr(); } }
+    window.addEventListener('DOMContentLoaded', setTodayIfEmpty);
+    window.addEventListener('pageshow', setTodayIfEmpty);
+
+    // ===== Helpers generales =====
+    function addTap(id, fn){
+      const el = typeof id === 'string' ? document.getElementById(id) : id;
+      if(!el) return;
+      const handler = (e) => { e.preventDefault(); fn(); };
+      el.addEventListener('click', handler, { passive:false });
+    }
+    function out(id, html, state){
+      const el = document.getElementById(id);
+      if(!el) return;
+      el.className = 'result ' + (state||'');
+      el.innerHTML = html;
+    }
+    function readNum(id){
+      const el = document.getElementById(id);
+      const v = (el.value || '').toString().trim().replace(',', '.').replace(/\\s+/g,'');
+      const n = parseFloat(v);
+      return isNaN(n) ? null : n;
+    }
+    const onlyDigits = (s) => (s || '').replace(/\\D/g, '');
+
+    async function copyToClipboard(text, btn, successText='¡Copiado!', normalText='Copiar'){
+      try{
+        await navigator.clipboard.writeText(text);
+        if(btn){ const old = btn.textContent; btn.textContent = successText; setTimeout(()=>btn.textContent = normalText, 1200); }
+      }catch(e){
+        alert('No se pudo copiar. Habilita el portapapeles.');
+      }
+    }
+
+    // ===== Tarjeta =====
+    const cardInput = document.getElementById('cardNumber');
+    const cardPretty = document.getElementById('cardPretty');
+    const cardBadge = document.getElementById('cardBadge');
+    const btnCopyCard = document.getElementById('btnCopyCard');
+
+    function groupEvery4(s){ return s.replace(/(.{4})/g, '$1 ').trim(); }
+    function normalizeCard(){
+      let digits = onlyDigits(cardInput.value);
+      if(digits.length > 16) digits = digits.slice(0,16);
+      if (cardInput.value !== digits){
+        const atEnd = document.activeElement === cardInput && cardInput.selectionStart === cardInput.value.length;
+        cardInput.value = digits;
+        if(atEnd) cardInput.setSelectionRange(cardInput.value.length, cardInput.value.length);
+      }
+      cardPretty.textContent = digits ? `Formato tarjeta: ${groupEvery4(digits)}` : '';
+      cardBadge.textContent = `${digits.length}/16`;
+      btnCopyCard.disabled = digits.length !== 16;
+    }
+        ['input','keyup','change','blur','paste'].forEach(ev => cardInput.addEventListener(ev, normalizeCard));
+    normalizeCard();
+
+    function luhnValid(num){
+      let sum=0,alt=false;
+      for(let i=num.length-1;i>=0;i--){ let n = parseInt(num[i],10); if(alt){ n*=2; if(n>9) n-=9; } sum+=n; alt=!alt; }
+      return sum%10===0;
+    }
+    function liveCardStatus(){
+      const num = onlyDigits(cardInput.value||'');
+      if(!num){ out('resultadoTarjeta',''); return; }
+      if(num.length<16){ out('resultadoTarjeta','⌛ Introduce 16 dígitos.','warn'); return; }
+      const ok = luhnValid(num);
+      out('resultadoTarjeta', ok ? '✅ Tarjeta válida' : '❌ Tarjeta inválida', ok?'ok':'bad');
+    }
+    ['input','keyup','change','blur','paste'].forEach(ev => cardInput.addEventListener(ev, liveCardStatus));
+    addTap('btnTarjeta', liveCardStatus);
+    addTap('btnTarjetaClear', () => { cardInput.value=''; normalizeCard(); out('resultadoTarjeta',''); });
+    addTap('btnCopyCard', () => copyToClipboard(cardInput.value, btnCopyCard, '¡Copiado!', 'Copiar tarjeta'));
+
+    // ===== CCC / IBAN (auto) =====
+    const cccInput = document.getElementById('ccc');
+    const cccInfo = document.getElementById('cccInfo');
+    const cccBadge = document.getElementById('cccBadge');
+    const cccPretty = document.getElementById('cccPretty');
+    const ibanPreview = document.getElementById('ibanPreview');
+    const btnCopyCCC = document.getElementById('btnCopyCCC');
+    const btnCopyIban = document.getElementById('btnCopyIban');
+
+    function onlyAlnumUpper(s){ return (s||'').toUpperCase().replace(/[^0-9A-Z]/g,''); }
+    function onlyAsciiDigits(s){ return (s || '').replace(/[^0-9]/g, ''); }
+    function formatearCCC(ccc){ return `${ccc.slice(0,4)} ${ccc.slice(4,8)} ${ccc.slice(8,10)} ${ccc.slice(10)}`.trim(); }
+    function formatearIBAN(iban){ return iban.replace(/(.{4})/g,'$1 ').trim(); }
+    function mod97Str(numStr){
+      let checksum = 0;
+      for(let i=0;i<numStr.length;i++){
+        const code = numStr.charCodeAt(i) - 48;
+        if(code < 0 || code > 9) continue;
+        checksum = (checksum*10 + code) % 97;
+      }
+      return checksum;
+    }
+    function calcularIBAN_ES(ccc20){
+      const rearranged = ccc20 + '142800'; // CCC + 'ES00'
+      const mod = mod97Str(rearranged);
+      const check = String(98 - mod).padStart(2,'0');
+      return 'ES' + check + ccc20;
+    }
+    function validarCCC(ccc20){
+      const entidad = ccc20.slice(0,4), sucursal = ccc20.slice(4,8), dc = ccc20.slice(8,10), cuenta = ccc20.slice(10);
+      const pesos = [1,2,4,8,5,10,9,7,3,6];
+      const bloque1 = '00' + entidad + sucursal;
+      const sum1 = bloque1.split('').reduce((a,d,i)=>a+parseInt(d,10)*pesos[i],0);
+      let dc1 = 11 - (sum1 % 11); if(dc1===10) dc1=1; if(dc1===11) dc1=0;
+      const sum2 = cuenta.split('').reduce((a,d,i)=>a+parseInt(d,10)*pesos[i],0);
+      let dc2 = 11 - (sum2 % 11); if(dc2===10) dc2=1; if(dc2===11) dc2=0;
+      return dc === String(dc1)+String(dc2);
+    }
+    function isESIBAN(s){ return /^ES[0-9]{22}$/.test(s); }
+    function ibanValid(iban){
+      const clean = iban.replace(/\\s+/g,'').toUpperCase();
+      if(clean.length < 5) return false;
+      const rearr = clean.slice(4) + clean.slice(0,4);
+      let acc = 0;
+      for(let i=0;i<rearr.length;i++){
+        const ch = rearr[i];
+        let val;
+        if(ch >= 'A' && ch <= 'Z'){ val = ch.charCodeAt(0) - 55; } else { val = ch.charCodeAt(0) - 48; }
+        if(val < 0 || (val>9 && val<10) || val > 35) continue;
+        const str = String(val);
+        for(let j=0;j<str.length;j++){
+          acc = (acc*10 + (str.charCodeAt(j)-48)) % 97;
+        }
+      }
+      return acc === 1;
+    }
+    function ibanToCCC(iban){ return iban.slice(4); }
+
+    function normalizeCCC(){
+      const raw = cccInput.value;
+      const cleaned = onlyAlnumUpper(raw);
+      if(raw !== cleaned){
+        const atEnd = document.activeElement === cccInput && cccInput.selectionStart === raw.length;
+        cccInput.value = cleaned;
+        if(atEnd) cccInput.setSelectionRange(cccInput.value.length, cccInput.value.length);
+      }
+      const val = cccInput.value;
+      let mode = /^ES/i.test(val) ? 'IBAN' : 'CCC';
+
+      if(mode==='IBAN'){
+        const iban = val.toUpperCase();
+        const len = iban.length;
+        cccInfo.textContent = `Detectado IBAN ES · ${len}/24`;
+        cccBadge.textContent = `${len}/24`;
+        cccPretty.textContent = len ? `IBAN: ${formatearIBAN(iban)}` : '';
+        if(len===24 && isESIBAN(iban) && ibanValid(iban)){
+          const ccc20 = ibanToCCC(iban);
+          const ok = validarCCC(ccc20);
+          const formattedIBAN = formatearIBAN(iban);
+          ibanPreview.textContent = `IBAN válido · ${ok ? 'CCC DC válidos' : 'CCC DC NO válidos'}`;
+          out('resultadoCuenta',
+            ok
+              ? `✅ IBAN válido.<br>CCC derivado: <span class="kbd">${formatearCCC(ccc20)}</span><br>IBAN: <span class="kbd">${formattedIBAN}</span>`
+              : `⚠️ IBAN válido pero DC del CCC no coinciden.<br>CCC: <span class="kbd">${formatearCCC(ccc20)}</span><br>IBAN: <span class="kbd">${formattedIBAN}</span>`,
+            ok ? 'ok' : 'warn');
+          btnCopyCCC.disabled = false;
+          btnCopyIban.disabled = false;
+        } else {
+          out('resultadoCuenta','');
+          ibanPreview.textContent = '';
+          btnCopyCCC.disabled = true;
+          btnCopyIban.disabled = true;
+        }
+      } else {
+        // CCC mode
+        const digits = onlyAsciiDigits(val);
+        if(val !== digits){
+          const atEnd = document.activeElement === cccInput && cccInput.selectionStart === val.length;
+          cccInput.value = digits;
+          if(atEnd) cccInput.setSelectionRange(cccInput.value.length, cccInput.value.length);
+        }
+        const len = cccInput.value.length;
+        cccInfo.textContent = `Detectado CCC · ${len}/20`;
+        cccBadge.textContent = `${len}/20`;
+        cccPretty.textContent = len ? `Formato CCC: ${formatearCCC(cccInput.value)}` : '';
+        if (len === 20){
+          const ok = validarCCC(cccInput.value);
+          const iban = calcularIBAN_ES(cccInput.value);
+          const formatted = formatearIBAN(iban);
+          ibanPreview.textContent = `IBAN previsto: ${formatted}${ok ? ' · (DC válidos)' : ' · (DC no válidos)'}`;
+          out('resultadoCuenta',
+            ok
+              ? `✅ CCC válido.<br>CCC: <span class="kbd">${formatearCCC(cccInput.value)}</span><br>IBAN: <span class="kbd">${formatted}</span>`
+              : `⚠️ CCC con DC no válidos.<br>CCC: <span class="kbd">${formatearCCC(cccInput.value)}</span><br>IBAN estimado: <span class="kbd">${formatted}</span>`,
+            ok ? 'ok' : 'warn');
+          btnCopyCCC.disabled = false;
+          btnCopyIban.disabled = false;
+        } else {
+          out('resultadoCuenta','');
+          ibanPreview.textContent = '';
+          btnCopyCCC.disabled = len !== 20;
+          btnCopyIban.disabled = true;
+        }
+      }
+    }
+    // permitir letras y dígitos (para IBAN); bloquear espacio
+        ['input','keyup','change','blur','paste'].forEach(ev => cccInput.addEventListener(ev, normalizeCCC));
+    normalizeCCC();
+
+    function validarCCC_IBAN(){
+      normalizeCCC();
+      const has = document.getElementById('resultadoCuenta').innerHTML.trim();
+      if(!has){
+        out('resultadoCuenta','⚠️ Completa un CCC (20) o IBAN ES (24).','warn');
+      }
+    }
+    addTap('btnCCC', validarCCC_IBAN);
+    addTap('btnCCCClear', () => { cccInput.value=''; normalizeCCC(); out('resultadoCuenta',''); });
+    addTap('btnCopyCCC', () => {
+      const val = cccInput.value.toUpperCase();
+      const ccc = /^ES/.test(val) ? ibanToCCC(val) : val;
+      if(ccc && ccc.length===20) copyToClipboard(ccc, document.getElementById('btnCopyCCC'), '¡Copiado!', 'Copiar CCC');
+    });
+    addTap('btnCopyIban', () => {
+      const val = cccInput.value.toUpperCase();
+      const iban = /^ES/.test(val) ? val : calcularIBAN_ES(val);
+      if(iban && (/^ES/.test(iban)) && iban.length===24) copyToClipboard(iban.replace(/\\s+/g,''), document.getElementById('btnCopyIban'), '¡Copiado!', 'Copiar IBAN');
+    });
+
+    // ===== Regla de 3 =====
+    let tipo = 'directa';
+    addTap('btnDirecta', () => { tipo='directa'; document.getElementById('btnDirecta').classList.add('active'); document.getElementById('btnInversa').classList.remove('active'); out('resultadoRegla',''); document.getElementById('x').value=''; liveRegla(); });
+    addTap('btnInversa', () => { tipo='inversa'; document.getElementById('btnInversa').classList.add('active'); document.getElementById('btnDirecta').classList.remove('active'); out('resultadoRegla',''); document.getElementById('x').value=''; liveRegla(); });
+    addTap('btnRegla', () => liveRegla());
+    addTap('btnReglaClear', () => { ['a','b','c','x'].forEach(id=>document.getElementById(id).value=''); out('resultadoRegla',''); liveRegla(); });
+
+    const reglaStatus = document.getElementById('reglaStatus');
+    function liveRegla(){
+      const a = readNum('a'), b = readNum('b'), c = readNum('c');
+      let msgs = [];
+      msgs.push(a===null ? 'A vacío' : 'A ✅');
+      msgs.push(b===null ? 'B vacío' : 'B ✅');
+      msgs.push(c===null ? 'C vacío' : 'C ✅');
+      reglaStatus.textContent = msgs.join(' · ');
+      if(a!==null && b!==null && c!==null){
+        if(tipo==='directa'){ if(a!==0){ const x=(b*c)/a; document.getElementById('x').value=x; out('resultadoRegla', `<div class="box"><strong>Resultado:</strong> X = ${x}</div>`); } else out('resultadoRegla','<div class="box">A no puede ser 0 en relación directa.</div>'); }
+        else { if(c!==0){ const x=(a*b)/c; document.getElementById('x').value=x; out('resultadoRegla', `<div class="box"><strong>Resultado:</strong> X = ${x}</div>`); } else out('resultadoRegla','<div class="box">C no puede ser 0 en relación inversa.</div>'); }
+      }
+    }
+    ;['a','b','c'].forEach(id => { const el=document.getElementById(id); ['input','change','keyup','blur','paste'].forEach(ev=>el.addEventListener(ev, liveRegla)); });
+
+    // ===== Permanencia =====
+    function setTodayFechaBaja(){ const el=document.getElementById('fechaBaja'); if(el){ el.value=todayStr(); } }
+    function addMonths(date, months){
+      const d = new Date(date);
+      const day = d.getDate();
+      d.setMonth(d.getMonth() + months);
+      if(d.getDate() < day){ d.setDate(0); }
+      return d;
+    }
+    function monthsBetween(from, to){
+      return (to.getFullYear()-from.getFullYear())*12 + (to.getMonth()-from.getMonth());
+    }
+    function buildDetallePermanencia(inicio, fin, baja, cuota, prorr, extra){
+      const cont = document.getElementById('detallePermanencia');
+      cont.innerHTML='';
+      const rows=[];
+      if(prorr && extra>0){
+        const siguienteCorte = new Date(baja);
+        siguienteCorte.setMonth(siguienteCorte.getMonth()+1);
+        siguienteCorte.setDate(inicio.getDate());
+        if(siguienteCorte <= baja){ siguienteCorte.setMonth(siguienteCorte.getMonth()+1); }
+        rows.push(['Prorrateo', siguienteCorte.toISOString().slice(0,10), extra]);
+      }
+      const firstFull = new Date(baja);
+      firstFull.setDate(inicio.getDate());
+      if(firstFull <= baja){ firstFull.setMonth(firstFull.getMonth()+1); }
+      let cur = new Date(firstFull);
+      while(cur < fin){
+        rows.push([cur.toLocaleDateString(), '', cuota]);
+        cur.setMonth(cur.getMonth()+1);
+      }
+      if(!rows.length){ cont.textContent=''; return; }
+      let html = '<div class="box" style="margin-top:8px;"><strong>Detalle mensual</strong><br><table style="width:100%;margin-top:8px;border-collapse:collapse">';
+      html += '<tr><th style="text-align:left;border-bottom:1px solid rgba(255,255,255,.15);padding:6px 4px;">Mes / Periodo</th><th style="text-align:left;border-bottom:1px solid rgba(255,255,255,.15);padding:6px 4px;">Hasta</th><th style="text-align:right;border-bottom:1px solid rgba(255,255,255,.15);padding:6px 4px;">Importe (€)</th><th style="text-align:right;border-bottom:1px solid rgba(255,255,255,.15);padding:6px 4px;">Acumulado (€)</th></tr>';
+      let acc=0;
+      for(const r of rows){
+        acc += r[2];
+        html += `<tr><td style="padding:6px 4px;">${r[0]}</td><td style="padding:6px 4px;">${r[1]||'—'}</td><td style="padding:6px 4px;text-align:right;">${r[2].toFixed(2)}</td><td style="padding:6px 4px;text-align:right;">${acc.toFixed(2)}</td></tr>`;
+      }
+      html += '</table></div>';
+      cont.innerHTML = html;
+    }
+    function calcularPermanencia(){
+      const cuota = readNum('cuota');
+      const inicioStr = document.getElementById('fechaInicio').value;
+      const mesesIni = readNum('mesesPermanencia');
+      const bajaStr = document.getElementById('fechaBaja').value;
+      const prorr = document.getElementById('proporcional').checked;
+      const auto = document.getElementById('autoRenovar').checked;
+
+      if(cuota===null || mesesIni===null || !inicioStr || !bajaStr){
+        buildDetallePermanencia(new Date(), new Date(), new Date(), 0, false, 0);
+        return out('resultadoPermanencia','Completa todos los campos (decimales con coma o punto).','bad');
+      }
+      let inicio = new Date(inicioStr+'T00:00:00');
+      let durMeses = Math.max(0, Math.floor(mesesIni));
+      let fin = addMonths(inicio, durMeses);
+      const baja = new Date(bajaStr+'T00:00:00');
+
+      if(auto){
+        while (baja >= fin){
+          inicio = new Date(fin);
+          durMeses = 12;
+          fin = addMonths(inicio, durMeses);
+        }
+      } else {
+        if (baja >= fin){
+          buildDetallePermanencia(inicio, fin, baja, cuota||0, prorr, 0);
+          return out('resultadoPermanencia','✅ Sin penalización: la permanencia terminó.','ok');
+        }
+      }
+
+      let mesesPend = monthsBetween(baja, fin);
+      if (baja.getDate() > inicio.getDate()) mesesPend--;
+      if (mesesPend < 0) mesesPend = 0;
+
+      let extra = 0;
+      if(prorr){
+        const siguienteCorte = new Date(baja);
+        siguienteCorte.setMonth(siguienteCorte.getMonth()+1);
+        siguienteCorte.setDate(inicio.getDate());
+        if(siguienteCorte <= baja){ siguienteCorte.setMonth(siguienteCorte.getMonth()+1); }
+        const msDia = 86400000;
+        const diasPeriodo = Math.max(1, Math.round((siguienteCorte - baja)/msDia));
+        const ultimoCorte = new Date(siguienteCorte); ultimoCorte.setMonth(siguienteCorte.getMonth()-1);
+        const diasCiclo = Math.max(1, Math.round((siguienteCorte - ultimoCorte)/msDia));
+        extra = cuota * Math.min(1, Math.max(0, diasPeriodo/diasCiclo));
+      }
+
+      const total = mesesPend*cuota + extra;
+      const detalle = `Ciclo actual: ${inicio.toISOString().slice(0,10)} → ${fin.toISOString().slice(0,10)} (${durMeses} meses)`;
+      out('resultadoPermanencia', `❌ Penalización estimada: <strong>${total.toFixed(2)} €</strong><br>
+        <small>${detalle}. Quedan <strong>${mesesPend}</strong> meses × ${cuota.toFixed(2)} €${prorr? ' + prorrateo ≈ '+extra.toFixed(2)+' €' : ''}</small>`, 'bad');
+      buildDetallePermanencia(inicio, fin, baja, cuota, prorr, extra);
+    }
+    addTap('btnPermanencia', calcularPermanencia);
+    addTap('btnPermanenciaClear', () => {
+      ['cuota','fechaInicio','mesesPermanencia','fechaBaja'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('proporcional').checked = true;
+      document.getElementById('autoRenovar').checked = true;
+      setTodayFechaBaja();
+      out('resultadoPermanencia',''); document.getElementById('detallePermanencia').textContent='';
+    });
+    ;['cuota','fechaInicio','mesesPermanencia','fechaBaja','proporcional','autoRenovar'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(el){ ['input','change','blur'].forEach(ev=>el.addEventListener(ev, calcularPermanencia)); }
+    });
+
+    // ===== Demo autofill =====
+    addTap('btnDemo', () => {
+      cardInput.value='4242424242424242'; normalizeCard(); liveCardStatus();
+      cccInput.value='00810052000004400044'; normalizeCCC();
+      document.getElementById('a').value='8'; document.getElementById('b').value='24'; document.getElementById('c').value='12'; liveRegla();
+      document.getElementById('cuota').value='20'; document.getElementById('fechaInicio').value='2025-01-01'; document.getElementById('mesesPermanencia').value='24'; document.getElementById('fechaBaja').value=todayStr();
+      calcularPermanencia();
+    });
+  </script>
+</body>
+</html>
+
+
+
